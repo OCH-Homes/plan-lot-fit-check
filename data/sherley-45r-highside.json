@@ -1,0 +1,306 @@
+{
+ "meta": {
+  "rule": "OCH general rule, 12 Nov 2026 (Brandi Williams): prefer the driveway on the HIGH side of the lot, in every community, front or rear entry. A preference, not a lock \u2014 an OCH swing lock or a driveway restriction wins.",
+  "method": "Engineer's spot grades within 10 ft of the edge the drive ends at (street on front entry, alley on rear entry; FG first, TC added if needed), fitted with a straight line across the lot and compared 10 ft either side of the lot centre. Under 0.1 ft difference = E (level). Left/right standing at the street looking at the house.",
+  "generated": "2026-11-12 by lot-fit-sheet.html highSideOf()",
+  "caveat": "Preliminary. Confirm on the surveyed plot plan."
+ },
+ "lots": {
+  "1C R-1": {
+   "side": "R",
+   "left": 683.36,
+   "right": 683.68,
+   "diff": 0.32,
+   "n": 3,
+   "edge": "alley"
+  },
+  "1C R-2": {
+   "side": "E",
+   "left": 684.06,
+   "right": 684.14,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-3": {
+   "side": "R",
+   "left": 684.29,
+   "right": 684.41,
+   "diff": 0.13,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-4": {
+   "side": "E",
+   "left": 684.56,
+   "right": 684.64,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-5": {
+   "side": "R",
+   "left": 684.79,
+   "right": 684.91,
+   "diff": 0.13,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-6": {
+   "side": "E",
+   "left": 685.06,
+   "right": 685.14,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-7": {
+   "side": "R",
+   "left": 685.29,
+   "right": 685.41,
+   "diff": 0.13,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-8": {
+   "side": "E",
+   "left": 685.56,
+   "right": 685.64,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-9": {
+   "side": "E",
+   "left": 685.67,
+   "right": 685.63,
+   "diff": 0.04,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-10": {
+   "side": "E",
+   "left": 685.54,
+   "right": 685.46,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-11": {
+   "side": "L",
+   "left": 685.79,
+   "right": 685.67,
+   "diff": 0.12,
+   "n": 6,
+   "edge": "alley"
+  },
+  "1C R-12": {
+   "side": "L",
+   "left": 685.19,
+   "right": 685.07,
+   "diff": 0.12,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-13": {
+   "side": "L",
+   "left": 684.82,
+   "right": 684.7,
+   "diff": 0.12,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-14": {
+   "side": "E",
+   "left": 684.54,
+   "right": 684.46,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-15": {
+   "side": "L",
+   "left": 684.32,
+   "right": 684.18,
+   "diff": 0.13,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-16": {
+   "side": "E",
+   "left": 684.04,
+   "right": 683.96,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-17": {
+   "side": "E",
+   "left": 683.84,
+   "right": 683.76,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-18": {
+   "side": "E",
+   "left": 683.64,
+   "right": 683.56,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-19": {
+   "side": "L",
+   "left": 683.32,
+   "right": 683.21,
+   "diff": 0.11,
+   "n": 3,
+   "edge": "alley"
+  },
+  "1C R-20": {
+   "side": "E",
+   "left": 683.04,
+   "right": 683.14,
+   "diff": 0.1,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-21": {
+   "side": "R",
+   "left": 683.28,
+   "right": 683.41,
+   "diff": 0.13,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-22": {
+   "side": "E",
+   "left": 683.55,
+   "right": 683.64,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-23": {
+   "side": "E",
+   "left": 683.76,
+   "right": 683.84,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-24": {
+   "side": "E",
+   "left": 683.96,
+   "right": 684.04,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-25": {
+   "side": "R",
+   "left": 684.18,
+   "right": 684.32,
+   "diff": 0.13,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-26": {
+   "side": "E",
+   "left": 684.45,
+   "right": 684.53,
+   "diff": 0.08,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-27": {
+   "side": "E",
+   "left": 684.64,
+   "right": 684.74,
+   "diff": 0.1,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-28": {
+   "side": "R",
+   "left": 685.04,
+   "right": 685.16,
+   "diff": 0.12,
+   "n": 3,
+   "edge": "alley"
+  },
+  "1C R-29": {
+   "side": "E",
+   "left": 685.52,
+   "right": 685.59,
+   "diff": 0.07,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-30": {
+   "side": "E",
+   "left": 685.64,
+   "right": 685.56,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-31": {
+   "side": "E",
+   "left": 685.44,
+   "right": 685.36,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-32": {
+   "side": "L",
+   "left": 685.22,
+   "right": 685.08,
+   "diff": 0.13,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-33": {
+   "side": "E",
+   "left": 684.94,
+   "right": 684.86,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-34": {
+   "side": "L",
+   "left": 684.72,
+   "right": 684.58,
+   "diff": 0.13,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-35": {
+   "side": "E",
+   "left": 684.44,
+   "right": 684.36,
+   "diff": 0.09,
+   "n": 2,
+   "edge": "alley"
+  },
+  "1C R-36": {
+   "side": "E",
+   "left": 684.25,
+   "right": 684.16,
+   "diff": 0.09,
+   "n": 3,
+   "edge": "alley"
+  },
+  "1C R-37": {
+   "side": "L",
+   "left": 683.94,
+   "right": 683.83,
+   "diff": 0.11,
+   "n": 3,
+   "edge": "alley"
+  }
+ }
+}
