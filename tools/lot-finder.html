@@ -146,7 +146,7 @@
 
 /* Printed in the header so you can tell at a glance which file is live.
    Bump it whenever this file changes. */
-const FINDER_BUILD='2026-11-12b';
+const FINDER_BUILD='2026-11-14a';
 
 /* `verified` means the community's lot geometry, graded pads and driveway
    grades have been checked against the engineer's sealed drawings. Only The
@@ -167,9 +167,9 @@ const COMMUNITIES=[
      carries its own `phase` so it can still be traced back to the right plat
      and grading drawing. */
   {id:'sherley-50', name:"Sherley Farms — 50' lots", where:'Anna · front entry', verified:false, testing:true,
-   why:"Lot geometry, pads, addresses and setbacks are built and checked — data/sherley-50.json, all 167 lots now carry a front building line. Closed for one remaining reason: front-entry driveway geometry is not built yet, the same gap that keeps Grand Oaks 1B closed."},
+   why:"167 lots (42 OCH). Lot lines, setbacks, porch rule, garage setback and driveway slope from the grading plan are all built; F-7 slope checks against the model plot plan (7.0% vs 6.83% surveyed). Still open: 9 plans with no dimensions (Crawford, Evelyn, Merritt), Shelby A–C, and the 1B pad-depth question for Spiars. Preliminary — confirm on the plot plan."},
   {id:'sherley-45r', name:"Sherley Farms — 45' lots", where:'Anna · rear entry', verified:false, testing:true,
-   why:"Lot geometry, pads, addresses and setbacks are built and checked against the sealed plats and the Spiars Pad Fit Exhibit — data/sherley-45r.json, 37 lots — and the rear-entry model already works. Held closed pending OCH sign-off and measured alley elevations; without those the driveway grade is unknown rather than wrong."}
+   why:"37 OCH lots, Block R. Lot lines, 20 ft garage setback off the alley and alley driveway slope from the grading plan are all built. Still open: R-11 and R-20 need a plot plan, R-28 reads 5 in. short for the Carmichael, 8 lots carry driveway restrictions and R-37 is marked non-conforming. Preliminary — confirm on the plot plan."}
 ];
 
 /* Community standards confirmed 9/28/26 and not yet in the data files.
