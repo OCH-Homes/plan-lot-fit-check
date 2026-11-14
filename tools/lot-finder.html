@@ -146,7 +146,7 @@
 
 /* Printed in the header so you can tell at a glance which file is live.
    Bump it whenever this file changes. */
-const FINDER_BUILD='2026-11-11d';
+const FINDER_BUILD='2026-11-12b';
 
 /* `verified` means the community's lot geometry, graded pads and driveway
    grades have been checked against the engineer's sealed drawings. Only The
@@ -257,6 +257,17 @@ function frontUse(fbl,gbl,credit,inset){
   const rest=Math.max(fbl,garMin-inset);
   return Math.min(rest, Math.max(fbl-credit, garMin-inset));
 }
+/* OCH general rule, 12 Nov 2026: prefer the driveway on the HIGH side of the
+   lot, every community, front or rear entry. Read from <community>-highside.json,
+   built from the engineer's spot grades where the drive ends. A preference
+   shown beside the garage control — a swing lock or restriction still wins. */
+let HIGHSIDE={};
+function highSideNote(l){
+  const h=HIGHSIDE[l.b+'-'+l.l]; if(!h) return '';
+  if(h.side==='E') return `Level across the ${h.edge} (within 0.1') — either side.`;
+  const s=h.side==='L'?'left':'right';
+  return `<b>High side: ${s}.</b> The ${h.edge} is about ${h.diff.toFixed(2)}' higher on the ${s}. OCH prefers the drive on the high side.`;
+}
 let FOOTP=null;
 function porchCredit(plan,meta,lot){
   /* A porch may project up to `porchEncroach`, must be unconditioned, and must
@@ -362,7 +373,7 @@ async function pickCommunity(id){
   COMM=id;
   $('app').innerHTML='<div class="panel">Loading…</div>';
   try{
-    const [m,p,st,gr,sw,fpj]=await Promise.all([
+    const [m,p,st,gr,sw,fpj,hsj]=await Promise.all([
       /* cache:'no-store' on EVERY data fetch, matching lot-map.html. Without it
          the browser serves a stale copy of a data file after it has been
          replaced on the site, and a hard refresh does not always reach it —
@@ -378,9 +389,10 @@ async function pickCommunity(id){
          no locks, exactly as before. */
       fetch('../data/'+id+'-swing.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
       /* Plan outlines, for where the garage sits on a front-entry plan. Optional. */
-      fetch('../data/footprints.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
+      fetch('../data/footprints.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch('../data/'+id+'-highside.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
     ]);
-    MAP=m; MAP.meta=MAP.meta||{}; PLANS=p.plans||[]; FOOTP=(fpj&&fpj.plans)||null; STATUS=(st&&st.lots)||{}; GRADE=gr||{};
+    MAP=m; MAP.meta=MAP.meta||{}; PLANS=p.plans||[]; FOOTP=(fpj&&fpj.plans)||null; HIGHSIDE=(hsj&&hsj.lots)||{}; STATUS=(st&&st.lots)||{}; GRADE=gr||{};
     SWING=(sw&&sw.locks)||{}; SWINGMETA=(sw&&sw.meta)||{};
     const sp=STANDARDS_PATCH[id]||{};
     Object.keys(sp).forEach(k=>{MAP.meta[k]=sp[k];});
@@ -428,7 +440,7 @@ function screenLots(){
     const sl = !g ? '<span class="t-na">—</span>'
       : g.slopePct<=maxg ? g.slopePct.toFixed(1)+'%'
       : g.slopePct<=ceil ? '<span class="t-tight">'+g.slopePct.toFixed(1)+'% needs City approval</span>'
-      : '<span class="t-no">'+g.slopePct.toFixed(1)+'% · drop '+g.dropTo12in+'"</span>';
+      : '<span class="t-no">'+g.slopePct.toFixed(1)+'% · suggest dropped garage '+(Math.ceil(Math.max(0,g.rise-(ceil/100)*g.run)*24)/2).toFixed(1)+'"</span>';
     const stTag = !st ? '<span class="tag t-yes">available</span>'
       : st.status==='built' ? '<span class="tag t-na">built · '+esc(st.plan)+'</span>'
       : '<span class="tag t-tight">in process · '+esc(st.plan)+'</span>';
@@ -509,22 +521,22 @@ function screenLot(){
   const slopeLine = !G ? 'not measured for this community'
     : G.slopePct<=maxg ? G.slopePct.toFixed(1)+'% — within the City\'s preferred '+maxg+'%'
     : G.slopePct<=ceil ? G.slopePct.toFixed(1)+'% — over '+maxg+'%, approvable to '+ceil+'%'
-    : G.slopePct.toFixed(1)+'% — over the '+ceil+'% ceiling, needs a dropped garage';
+    : G.slopePct.toFixed(1)+'% — over the '+ceil+'% ceiling, dropped garage suggested';
   const gradeBlock = !G ? '' : `
     <div class="why" style="margin-top:12px;max-width:760px">
       <b>Driveway.</b> Pad at ${G.padFP.toFixed(2)}, garage apron at ${G.apron.toFixed(2)},
-      alley at ${G.alleyAtDrive.toFixed(2)} where the drive meets it, over a ${FT(G.run)} run
-      from the rear of the graded pad to the alley &mdash; a fall of ${G.rise.toFixed(2)}'.
+      ${G.entry==='front'?'back of sidewalk':'alley'} at ${G.alleyAtDrive.toFixed(2)} where the drive meets it, over a ${FT(G.run)} run
+      ${G.entry==='front'?'from the garage to the back of the sidewalk':'from the rear of the graded pad to the alley'} &mdash; a fall of ${G.rise.toFixed(2)}'.
       ${G.slopePct>ceil
-        ? `<b>This lot needs a dropped garage.</b> About <b>${G.dropTo12in}"</b> of extra drop brings it
-           under ${ceil}%; <b>${G.dropTo10in}"</b> brings it under ${maxg}%. Over ${ceil}% the City
-           approves case by case, so confirm before committing.`
+        ? (()=>{ const up=ft=>Math.ceil(ft*24)/2, d=up(Math.max(0,G.rise-(ceil/100)*G.run)), d2=up(Math.max(0,G.rise-(maxg/100)*G.run));
+            return `<b>Suggested: dropped garage ${d.toFixed(1)}" (${(d/12).toFixed(2)}')</b> — dropped beam / brick ledge at the garage portion only, with step(s) down from the house to the garage floor. The pad does not change. Apron ${(G.apron-d/12).toFixed(2)},
+           drive ${((G.rise-d/12)/G.run*100).toFixed(1)}%.${ceil!==maxg?` <b>${d2.toFixed(1)}"</b> brings it under ${maxg}%.`:''} Confirm on the plot plan before committing.`; })()
         : (G.slopePct>maxg
           ? `Above the City's preferred ${maxg}% but within the ${ceil}% they will approve.
              ${G.dropTo10in}" of extra garage drop would bring it under ${maxg}%.`
           : `No dropped garage needed.`)}
-      Figures assume the standard ${(0.84).toFixed(2)}' step-down from top of slab to apron,
-      with the home at the rear edge of the graded pad.
+      ${meta.apron!=null?`Apron is the finished pad + ${meta.apron.toFixed(2)}' (OCH standard)${G.entry==='front'?', with the garage on the front building line or the garage setback, whichever is deeper — the steepest case':''}.`
+        :`Figures assume the standard ${(0.84).toFixed(2)}' step-down from top of slab to apron, with the home at the rear edge of the graded pad.`}
       ${(function(){
         if(G.slopePct<=maxg) return '';     /* already clean — a remedy is noise */
         const cands=ok.map(x=>({n:x.p.name||x.p.id, s:slopeWith(G,x.f.dm), sh:Math.max(0,x.f.dm||0)}))
@@ -552,7 +564,7 @@ function screenLot(){
           ${STATUS[l.b+'-'+l.l].override?`<div class="why" style="margin-top:8px;max-width:760px"><b>Settled in the field.</b> ${esc(STATUS[l.b+'-'+l.l].override)}</div>`:''}</div>`:''}
         <div class="facts">
           <div><span>Lot </span><b>${l.lw!=null?FT(l.lw)+' × '+FT(l.ld):'—'}</b></div>
-          <div><span>Graded pad </span><b>${l.padW!=null?FT(l.padW)+' × '+FT(l.padD):'not graded'}</b></div>
+          <div><span>Graded pad </span><b>${l.padW!=null?FT(l.padW)+' × '+FT(l.padD):(l.pad&&l.pad.w!=null)?FT(l.pad.w)+' × '+FT(l.pad.d)+(l.padAlt&&l.padAlt.d!==l.pad.d?' (plat) · '+FT(l.padAlt.w)+' × '+FT(l.padAlt.d)+' (grading plan)':''):'not graded'}</b></div>
           <div><span>Driveway slope </span><b>${esc(slopeLine)}</b></div>
           <div><span>Garage side </span>
             ${(function(){
@@ -566,6 +578,8 @@ function screenLot(){
               if(lk&&GAROVR) h+=` <span class="tag t-no">override — this lot is locked ${lk==='L'?'left':'right'}</span>`
                 +` <button class="open" style="margin-left:6px" onclick="restoreLock()">restore the lock</button>`;
               if(raw==='E') h+=` <span class="tag t-yes" title="${esc(SWINGMETA.source||'OCH garage swing list')}">either side, by instruction</span>`;
+              const hs=HIGHSIDE[l.b+'-'+l.l];
+              if(!lk&&hs) h+=`<div style="font-size:12px;margin-top:4px;${hs.side!=='E'&&hs.side!==GAR?'color:#A6392E':''}">${highSideNote(l)}${hs.side!=='E'&&hs.side!==GAR?' Currently set to the low side.':''}</div>`;
               return h;
             })()}</div>
         </div>

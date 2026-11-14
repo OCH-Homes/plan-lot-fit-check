@@ -169,7 +169,7 @@ let PAD_DEPTH=80.0, BASE_RUN=21.0, MAXG=10.0, SLAB=0.83, STD_STEP=0.58;
    it is a lot that needs a City sign-off, which is a commercial decision rather
    than a dead lot. Stays null where a community records no approval allowance,
    in which case maxGrade is a hard ceiling exactly as before. */
-const MAP_BUILD='2026-11-11h';   /* printed in the header, like the other pages */
+const MAP_BUILD='2026-11-12b';   /* printed in the header, like the other pages */
 let MAXG_APPROVE=null;
 /* Verified per-lot driveway grade, built from the engineer's grading plan and
    the surveyed alley elevations (see <community>-grade.json). It REPLACES the
@@ -626,6 +626,17 @@ function frontUse(fbl,gbl,credit,inset){
   const garMin=(gbl!=null)?Math.max(fbl,gbl):fbl;
   const rest=Math.max(fbl,garMin-inset);
   return Math.min(rest, Math.max(fbl-credit, garMin-inset));
+}
+/* OCH general rule, 12 Nov 2026: prefer the driveway on the HIGH side of the
+   lot, every community, front or rear entry. Read from <community>-highside.json,
+   built from the engineer's spot grades where the drive ends. A preference
+   shown beside the garage control — a swing lock or restriction still wins. */
+let HIGHSIDE={};
+function highSideNote(l){
+  const h=HIGHSIDE[l.b+'-'+l.l]; if(!h) return '';
+  if(h.side==='E') return `Level across the ${h.edge} (within 0.1') — either side.`;
+  const s=h.side==='L'?'left':'right';
+  return `<b>High side: ${s}.</b> The ${h.edge} is about ${h.diff.toFixed(2)}' higher on the ${s}. OCH prefers the drive on the high side.`;
 }
 let FOOTP=null;
 function depthFit(l,p){
@@ -1255,7 +1266,15 @@ function renderSide(hits){
       <span class="k">Garage apron</span><span class="v">${fmt(GR.apron,2)}</span>
       <span class="k">${front?'Back of sidewalk':'Alley'} at the drive</span><span class="v">${fmt(GR.alleyAtDrive,2)}</span>
       <span class="k">Run, garage to ${front?'back of sidewalk':'alley'}</span><span class="v">${fmt(GR.run,1,' ft')}</span>
-      <span class="k">Fall</span><span class="v">${fmt(GR.rise,2,' ft')}</span></div>
+      <span class="k">Fall</span><span class="v">${fmt(GR.rise,2,' ft')}</span>
+      <span class="k">Slope</span><span class="v">${fmt(GR.slopePct,1,'%')}</span>
+      ${(function(){ const lim=(MAP.meta.maxGrade!=null?MAP.meta.maxGrade:12)/100;
+        const ft=Math.max(0,GR.rise-lim*GR.run); if(ft<=0) return '<span class="k">Dropped garage</span><span class="v">not needed</span>';
+        const inch=Math.ceil(ft*24)/2;
+        return `<span class="k"><b>Suggested dropped garage</b></span><span class="v"><b>${inch.toFixed(1)}" (${(inch/12).toFixed(2)} ft)</b></span>
+          <span class="k">Apron with drop</span><span class="v">${(GR.apron-inch/12).toFixed(2)}</span>
+          <span class="k">Slope with drop</span><span class="v">${((GR.rise-inch/12)/GR.run*100).toFixed(1)}%</span>
+          <span class="k" style="grid-column:1/-1;font-size:11px;color:#555">Dropped beam / brick ledge at the garage portion only, with step(s) down from the house to the garage floor. The pad does not change.</span>`; })()}</div>
       <p class="muted" style="font-size:11px">From the grading plan. Apron = finished pad + ${(MAP.meta.apron!=null?MAP.meta.apron:0).toFixed(2)} ft (OCH standard). Confirm on the surveyed plot plan.</p>`;
   } else if(!rearEntry){
     h+=`<h3 class="sh">Elevations</h3><div class="kv">
@@ -1334,6 +1353,7 @@ function renderSide(hits){
         ${ovr?'<br><b>You have overridden it.</b> The fit sheet will print a notice saying so.':''}</div>`;
     else if(raw==='E') h+=`<div class="muted" style="font-size:11px;margin-bottom:8px">
         Either side is allowed on this lot, stated explicitly on the OCH swing list.</div>`;
+    if(!lk&&highSideNote(l)) h+=`<div style="font-size:12px;margin-bottom:8px;${(HIGHSIDE[LKEY]&&HIGHSIDE[LKEY].side!=='E'&&HIGHSIDE[LKEY].side!==hand)?'color:var(--fail)':''}">${highSideNote(l)}${(HIGHSIDE[LKEY]&&HIGHSIDE[LKEY].side!=='E'&&HIGHSIDE[LKEY].side!==hand)?' Currently set to the low side.':''}</div>`;
   }
   h+=`<select id="assign" onchange="assignPlan(${l.i},this.value)" style="width:100%;padding:7px;font-family:'IBM Plex Mono';font-size:12px;border:1px solid var(--line);border-radius:4px">
       <option value="">— no plan assigned —</option>`;
@@ -1734,6 +1754,8 @@ async function boot(){
     const sw=await fetch('../data/'+COMMUNITY+'-swing.json',{cache:'no-store'})
             .then(x=>x.ok?x.json():null).catch(()=>null);
     SWING=(sw&&sw.locks)||{}; SWINGMETA=(sw&&sw.meta)||{};
+    HIGHSIDE=await fetch('../data/'+COMMUNITY+'-highside.json',{cache:'no-store'})
+      .then(x=>x.ok?x.json():null).catch(()=>null).then(j=>(j&&j.lots)||{});
     /* Optional: plan outlines, for where the garage sits on a front-entry plan. */
     if(!rearEntryComm()) FOOTP=await fetch('../data/footprints.json',{cache:'no-store'})
       .then(x=>x.ok?x.json():null).catch(()=>null).then(j=>(j&&j.plans)||null);

@@ -180,7 +180,7 @@
 
 /* Printed in the footer so you can tell at a glance which file is actually
    live on the site. Bump it whenever this file changes. */
-const SHEET_BUILD='2026-11-11i';
+const SHEET_BUILD='2026-11-12b';
 /* Per-lot driveway grade, keyed block-lot. Empty where not measured. */
 let GRADE={};
 
@@ -248,6 +248,47 @@ function garageInset(fp){
     if(best==null||a[1]<best) best=a[1];
   }
   return (best!=null&&best>0&&best<(fp.d||1e9)/2)?best:0;
+}
+
+/* ---------- HIGH SIDE OF THE LOT (OCH general rule, 12 Nov 2026) ----------
+   "We prefer to keep driveways on the high side of the lot" — every community,
+   front or rear entry. The pad is level, so the only thing that changes with
+   the garage side is the grade where the drive ENDS: the street on a front-entry
+   lot, the alley on a rear-entry one. Read the engineer's spot grades along that
+   edge, fit a straight line across the lot, and compare it 10 ft either side of
+   the centre — about where the garage door sits in each hand. The higher end is
+   the preferred garage side. Under 0.1 ft difference is called level.
+   Left/right as everywhere else: standing at the street looking at the house,
+   which in the drawn frame is page left/right. Needs the lot drawn (O) and
+   spot grades; returns null without them. A recommendation only — an OCH
+   swing lock or a driveway restriction always wins. */
+function highSideOf(lot, O, frontEntry, spots){
+  if(!O||!O.pts||!spots||!spots.length) return null;
+  const P=O.pts, n=P.length;
+  const inP=(x,y)=>{ let c=false; for(let i=0,j=n-1;i<n;j=i++){ const xi=P[i][0],yi=P[i][1],xj=P[j][0],yj=P[j][1];
+      if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/((yj-yi)||1e-12)+xi)) c=!c; } return c; };
+  const E=[];
+  for(let i=0;i<n;i++){ const a=P[i], b=P[(i+1)%n]; const dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy);
+    if(l<1e-9) continue; let nx=dy/l, ny=-dx/l;
+    if(inP((a[0]+b[0])/2+nx*0.4,(a[1]+b[1])/2+ny*0.4)){nx=-nx;ny=-ny;}
+    const isF=ny>0&&Math.abs(ny)>=Math.abs(nx), isR=ny<0&&Math.abs(ny)>=Math.abs(nx);
+    if(frontEntry?isF:isR) E.push([a,b]); }
+  if(!E.length) return null;
+  const sd=(x,y,a,b)=>{ const vx=b[0]-a[0], vy=b[1]-a[1], L2=vx*vx+vy*vy||1e-12;
+    const t=Math.max(0,Math.min(1,((x-a[0])*vx+(y-a[1])*vy)/L2)); return Math.hypot(x-a[0]-vx*t,y-a[1]-vy*t); };
+  const pick=(kinds,dist)=>spots.filter(r=>kinds.indexOf(r.k)>=0).map(r=>{ const q=rot([r.x,r.y],O.angle,O.origin);
+      let m=Infinity; for(const e of E) m=Math.min(m,sd(q[0],q[1],e[0],e[1])); return {x:q[0],v:r.v,d:m}; }).filter(r=>r.d<=dist);
+  let pts=pick(['FG'],10);
+  const span=a=>a.length?Math.max(...a.map(r=>r.x))-Math.min(...a.map(r=>r.x)):0;
+  if(pts.length<2||span(pts)<10) pts=pick(['FG','TC'],12);
+  if(pts.length<2||span(pts)<10) return null;
+  const mx=pts.reduce((t,r)=>t+r.x,0)/pts.length, mv=pts.reduce((t,r)=>t+r.v,0)/pts.length;
+  let sxx=0,sxv=0; for(const r of pts){ sxx+=(r.x-mx)*(r.x-mx); sxv+=(r.x-mx)*(r.v-mv); }
+  const k=sxx>0?sxv/sxx:0;
+  const xs=E.flatMap(e=>[e[0][0],e[1][0]]), cx=(Math.min(...xs)+Math.max(...xs))/2;
+  const vL=mv+k*((cx-10)-mx), vR=mv+k*((cx+10)-mx), diff=vL-vR;
+  return { side: Math.abs(diff)<0.1 ? 'E' : (diff>0?'L':'R'), left:+vL.toFixed(2), right:+vR.toFixed(2),
+           diff:+Math.abs(diff).toFixed(2), n:pts.length, edge: frontEntry?'street':'alley' };
 }
 function setShift(v){ SHIFT=Math.max(0,Math.min(MAXSHIFT,parseFloat(v)||0)); draw(); }
 
@@ -1531,6 +1572,22 @@ function draw(){
       'Either side is allowed on this lot, stated on the OCH garage swing list. '
       +'The side drawn here is a choice, not an instruction.', true);
 
+  /* High side of the lot — OCH's general preference for the garage side. */
+  const HS = (or&&FR&&FR.front&&SPOTS) ? highSideOf(LOT, orientLot(LOT,or,FR.front,!!M.orientAuthoritative), !REAR_IS_ALLEY, SPOTS[LOT.b+'-'+LOT.l]) : null;
+  window.__HS = HS;
+  if(HS && HS.side!=='E' && !lkS){
+    const hs=HS.side==='L'?'LEFT':'RIGHT', run0=(GRADE&&GRADE[LOT.b+'-'+LOT.l]&&GRADE[LOT.b+'-'+LOT.l].run)||null;
+    const delta = run0 ? ` — about ${(HS.diff/run0*100).toFixed(1)} points of driveway slope` : '';
+    if(GAR===HS.side)
+      banner+=bnr('GARAGE ON THE HIGH SIDE ('+hs+')',
+        `OCH prefers the driveway on the high side of the lot. The ${HS.edge} grade is about ${HS.diff.toFixed(2)}' higher on the ${hs.toLowerCase()}${delta}. Read from the engineer's spot grades along the ${HS.edge}.`, true);
+    else
+      banner+=bnr('GARAGE DRAWN ON THE LOW SIDE — HIGH SIDE IS THE '+hs,
+        `OCH prefers the driveway on the high side of the lot. The ${HS.edge} grade is about ${HS.diff.toFixed(2)}' higher on the ${hs.toLowerCase()}${delta}, so a ${hs.toLowerCase()} garage gives the flatter drive. A preference, not a rule — check the plan, the lot and any swing or driveway restriction.`);
+  } else if(HS && HS.side==='E' && !lkS)
+    banner+=bnr('LOT IS LEVEL ACROSS THE '+HS.edge.toUpperCase(),
+      `The ${HS.edge} grade is within 0.1' side to side, so the high-side preference does not decide the garage side here.`, true);
+
   /* ONE source for the slope on this page. The grade file is built from the
      engineer's grading plan and the surveyed alley elevations and is the figure
      the block lower down explains. The older LOT.sl21 field disagreed with it
@@ -1622,12 +1679,23 @@ function draw(){
          Slope is therefore a property of the lot AND the plan, not the lot
          alone. */
       return `<div class="grade${over?' grade-no':(warn?' grade-warn':'')}">
-        <div class="gtitle">DRIVEWAY ${sSlope.toFixed(1)}%${over?' — DROPPED GARAGE REQUIRED':(warn?' — NEEDS CITY APPROVAL':'')}${shift>0.1?' &middot; HOME '+F(shift)+' FORWARD':''}</div>
+        <div class="gtitle">DRIVEWAY ${sSlope.toFixed(1)}%${over?' — DROPPED GARAGE SUGGESTED':(warn?' — NEEDS CITY APPROVAL':'')}${shift>0.1?' &middot; HOME '+F(shift)+' FORWARD':''}</div>
         <div class="gbody">
           Pad ${G.padFP.toFixed(2)} &middot; apron ${G.apron.toFixed(2)} &middot; ${FRONT?'back of sidewalk':'alley'} ${G.alleyAtDrive.toFixed(2)}
           at the drive &middot; <b>${sRun.toFixed(1)}'</b> run from the ${FRONT?'garage to the back of the sidewalk':'rear of the house to the alley'}
           &middot; fall ${G.rise.toFixed(2)}'.
-          ${over ? `About <b>${dropIn(ceil/100)}"</b> of extra garage drop brings this under ${ceil}%, <b>${dropIn(maxg/100)}"</b> under ${maxg}%.`
+          ${over ? (()=>{
+                /* DROPPED GARAGE. Lowering the garage floor lowers the apron by the
+                   same amount, so the drop that brings the drive to the limit is
+                   fall - limit x run. Rounded UP to the half inch — never under. */
+                const need=lim=>Math.max(0,G.rise-lim*sRun);
+                const up=ft=>Math.ceil(ft*12*2)/2;
+                const d=up(need(ceil/100)), dft=d/12;
+                return `<b>SUGGESTED: DROPPED GARAGE ${d.toFixed(1)}" (${dft.toFixed(2)}')</b> — dropped beam / brick ledge at the garage portion only, with step(s) down from the house to the garage floor. The pad does not change (FP ${G.padFP.toFixed(2)});
+                  the garage floor and apron drop ${d.toFixed(1)}", apron ${(G.apron-dft).toFixed(2)} instead of ${G.apron.toFixed(2)},
+                  which brings the drive to ${((G.rise-dft)/sRun*100).toFixed(1)}%.`
+                  + (ceil!==maxg?` <b>${up(need(maxg/100)).toFixed(1)}"</b> brings it under ${maxg}%.`:'');
+              })()
                  : (warn ? `Within the ${ceil}% the City will approve; ${dropIn(maxg/100)}" of extra drop would bring it under ${maxg}%.`
                          : `No dropped garage needed.`)}
           ${M.apron!=null?`Apron is the finished pad + ${M.apron.toFixed(2)}', OCH standard. Calculated from the grading plan — confirm on the surveyed plot plan.`:`Assumes the standard 0.84' step-down from top of slab to apron.`}
