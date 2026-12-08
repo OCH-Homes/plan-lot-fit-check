@@ -830,6 +830,48 @@
    "porch": 0.0,
    "retired": false,
    "note": "Measured from CAD 5 Nov 2026. Porch encroachment not yet supplied \u2014 0 is a placeholder."
+  },
+  {
+   "id": "crawford_a",
+   "name": "Crawford A",
+   "collection": "MR 40' FE",
+   "lotProduct": 50,
+   "w": 40,
+   "d": 79,
+   "garage": "Front",
+   "hand": null,
+   "mirror": false,
+   "porch": 0,
+   "retired": false,
+   "note": "NEW 2026-12-08 from the Crawford G40A PDF (rev 11-30-26). Overall 40 x 79 on all three elevations; slab A 3118 / B 3137 / C 3113 sf. Porch 0 confirmed by OCH: no open porch, nothing encroaches the front BL. 16' OHD, front-entry, mirrorable. Opt 3-car garage adds ~215 sf as a side bay and will not fit a standard 40' pad / 50' lot. Footprint not yet traced; draws as a rectangle until then."
+  },
+  {
+   "id": "crawford_b",
+   "name": "Crawford B",
+   "collection": "MR 40' FE",
+   "lotProduct": 50,
+   "w": 40,
+   "d": 79,
+   "garage": "Front",
+   "hand": null,
+   "mirror": false,
+   "porch": 0,
+   "retired": false,
+   "note": "NEW 2026-12-08 from the Crawford G40A PDF. Same 40 x 79 body as Crawford A; porch 0 confirmed. Footprint not yet traced."
+  },
+  {
+   "id": "crawford_c",
+   "name": "Crawford C",
+   "collection": "MR 40' FE",
+   "lotProduct": 50,
+   "w": 40,
+   "d": 79,
+   "garage": "Front",
+   "hand": null,
+   "mirror": false,
+   "porch": 0,
+   "retired": false,
+   "note": "NEW 2026-12-08 from the Crawford G40A PDF. Same 40 x 79 body as Crawford A; porch 0 confirmed. Footprint not yet traced."
   }
  ]
 }
