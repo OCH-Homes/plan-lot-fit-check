@@ -22710,7 +22710,7 @@
   "rearBL": 20.0,
   "sideInterior": 5.0,
   "sideCorner": 15.0,
-  "porchEncroach": 5.0,
+  "porchEncroach": 10.0,
   "buildableWidth": 35.0,
   "baseRun": 20.0,
   "maxGrade": 10.0,
