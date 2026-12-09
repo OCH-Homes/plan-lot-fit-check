@@ -34086,7 +34086,7 @@
   "maxGrade": 12.0,
   "maxGradeSource": "City of Anna, confirmed by OCH (Brandi Williams) 2026-11-09. Anna states a 12% maximum; no lower preferred figure is known, unlike Celina which prefers 10% and approves to 12%.",
   "slab": 0.85,
-  "apron": 0.05,
+  "apron": 0.25,
   "slabSource": "OCH standard, confirmed 2026-11-09. Top of slab sits 0.85 ft above finished pad; the garage apron sits 0.05 ft above finished pad. Verified on the model lot 1A F-7, 2417 Milam Street: plot plan TOS=685.05, PAD GRD=684.20, Apron=684.25, against FP=684.2 on the 1A grading plan.",
   "driveStartsAt": "garage apron = FP + 0.05. The driveway runs from the apron to the top of curb; the 0.85 ft slab height does not enter the slope calculation.",
   "gradeElevationKey": "On the grading plans, a spot elevation written 82.5F means 682.5 proposed finished. TC = top of curb, TW/BW = top/bottom of wall, FP = finished pad, GB = grade beam.",
