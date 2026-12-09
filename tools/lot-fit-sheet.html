@@ -1344,6 +1344,38 @@ function draw(){
          into -10.3'. Flagged in the notes instead. */
       const cx = (aL+aR)/2 + cxAdj;
 
+      /* GRADED PAD (Sherley 50' and 45R). The engineer's pad is a fixed size
+         (pad.w x pad.d). Its front edge sits 5' ahead of the front building line
+         but never closer than the product's smallest front setback (20' on the
+         fifties, 10' on the 45R) — so a lot deeper than that minimum carries a 5'
+         cushion a porch can encroach into and stay on pad, and a lot at the
+         minimum carries none. Drawn as a light dashed rectangle UNDER the house so
+         a home, or a forward-slid porch, can be seen going off pad. Skipped where
+         the community supplies a real pad polygon (that is drawn in full instead). */
+      if(padL==null && LOT.pad && LOT.pad.w && LOT.pad.d){
+        const MINF=(M.frontBLvalues&&M.frontBLvalues.length)?Math.min(...M.frontBLvalues):20;
+        /* Rear edge is fixed at the front building line + the plat pad depth; the
+           front edge shifts 5' ahead of the BL but no closer than the product's
+           minimum setback. So a lot with a cushion draws the engineer's deeper
+           grading pad (e.g. 40x85) and a min-setback lot draws the plat pad
+           (40x80) — matching the grading plan without needing a second record. */
+        /* Shift the front edge 5' forward ONLY where the engineer's grading plan
+           actually drew the pad that way (LOT.padAlt). Where the grading plan
+           kept the pad on the building line — every 1A lot — draw the plat pad on
+           the BL, no cushion. Where the product has NO grading-pad record at all
+           (45R), fall back to the 5'-forward rule the user confirmed. */
+        const COMM_HAS_ALT=(MAP.lots||[]).some(x=>x.padAlt&&x.padAlt.d);
+        const grading=(LOT.padAlt&&LOT.padAlt.d)?LOT.padAlt.d:null;
+        const pd=grading!=null?grading:LOT.pad.d;        // recorded depth: grading where drawn, else plat
+        const shift=grading!=null||!COMM_HAS_ALT;        // 5' forward where grading drew it, or 45R (user rule)
+        const frontOff=shift?Math.max(MINF, fbl-5):fbl, rearOff=frontOff+pd, pw=LOT.pad.w;
+        const pL=cx-pw/2, pR=cx+pw/2;
+        const pFy=SQ?seatFront(pL,pR,frontOff):(frontY-frontOff);
+        const pRy=SQ?seatFront(pL,pR,rearOff):(frontY-rearOff);
+        s+=`<polygon points="${X(pL).toFixed(1)},${Y(pFy).toFixed(1)} ${X(pR).toFixed(1)},${Y(pFy).toFixed(1)} ${X(pR).toFixed(1)},${Y(pRy).toFixed(1)} ${X(pL).toFixed(1)},${Y(pRy).toFixed(1)}" fill="none" stroke="#1F3A5F" stroke-width="0.9" stroke-dasharray="5,3" opacity="0.7"/>`;
+        s+=note(X(pR)-2, Y(pFy)-5, 'PAD '+pw.toFixed(0)+"'×"+pd.toFixed(0)+"'", 'end');
+      }
+
       let houseL,houseR,houseFrontY;
       if(fp&&fp.pts&&fp.pts.length>3){
         traced=true;
@@ -1431,8 +1463,10 @@ function draw(){
          Stacks on the same column as the plan-depth dim, above the house rear,
          and moves with the home when the forward-travel slider is used. */
       if(!REAR_IS_ALLEY && aT-rearY>0.5){
-        s+=dimV(Y(rearY),Y(aT),X(maxx)+30,FT(aT-rearY),X(maxx));
-        if(Y(aT)-Y(rearY)>26) s+=note(X(cx),(Y(rearY)+Y(aT))/2+3,'BACKYARD');
+        /* perpendicular from the home's rear corner straight to the rear PL */
+        const rvc=(typeof vCross==='function')?vCross(houseL):null, ry=(rvc&&rvc[0]!=null)?rvc[0]:rearY;
+        s+=dimV(Y(ry),Y(aT),X(houseL),FT(aT-ry),null);
+        if(Y(aT)-Y(ry)>26) s+=note(X(cx),(Y(ry)+Y(aT))/2+3,'BACKYARD');
       }
       /* side clearances, house to lot line */
       /* measured to the lot line itself at the house front, not to the edge of
@@ -1449,10 +1483,10 @@ function draw(){
       if(houseL-sL>1.5) s+=dimH(X(sL),X(houseL),Y(houseFrontY)+15,FT(houseL-sL),Y(houseFrontY));
       if(sR-houseR>1.5) s+=dimH(X(houseR),X(sR),Y(houseFrontY)+15,FT(sR-houseR),Y(houseFrontY));
       }
-      /* front face to front lot line */
-      const fAt = SQ ? frontAt(houseL+2) : frontY;
+      /* front face to front lot line — perpendicular from the home's front corner */
+      const fAt = SQ ? frontAt(houseL) : frontY;
       if(fAt-houseFrontY>1.5)
-        s+=dimV(Y(houseFrontY),Y(fAt),X(minx)-18,FT(fAt-houseFrontY),X(minx));
+        s+=dimV(Y(houseFrontY),Y(fAt),X(houseL),FT(fAt-houseFrontY),null);
     }
 
     /* --- overall lot dimensions, outermost --- */
