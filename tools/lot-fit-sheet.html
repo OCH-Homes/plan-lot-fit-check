@@ -434,9 +434,14 @@ function resolveFront(lot,orient,frontBL,rearBL){
   if(!cands.length)
     return {ok:false,code:'NO DIRECTION',guess:rec,why:'nothing in the data gives a usable frontage direction for this lot'};
 
+  /* Scoring is in FEET. Most communities store the lot polygon in feet
+     (scale_ftpx = 1); Grand Oaks stores it in plat-image pixels, so convert the
+     boxed-up size to feet before measuring it against the platted lw x ld — or
+     every lot reads as a gross mismatch and falsely prints "POOR FIT". */
+  const SCALE=(typeof MAP!=='undefined'&&MAP&&MAP.scale_ftpx)||1;
   for(let i=0;i<cands.length;i++){
     const c=cands[i]; c.bb=lotBox(lot.pts,c.ux,c.uy);
-    c.score=(lw!=null?Math.abs(c.bb.w-lw):0)+(ld!=null?Math.abs(c.bb.d-ld):0);
+    c.score=(lw!=null?Math.abs(c.bb.w*SCALE-lw):0)+(ld!=null?Math.abs(c.bb.d*SCALE-ld):0);
   }
   cands.sort((a,b)=>a.score-b.score);
   /* Where the community says its recorded frontage is authoritative, use it and
@@ -505,7 +510,7 @@ function resolveFront(lot,orient,frontBL,rearBL){
   }
   if(win.score>6){
     code='POOR FIT';
-    why=(why?why+' ':'')+'The lot lays out '+win.bb.w.toFixed(1)+"' x "+win.bb.d.toFixed(1)+"' against a plat of "+(lw!=null?lw.toFixed(1):'?')+"' x "+(ld!=null?ld.toFixed(1):'?')+"' — the plat and the polygon disagree about this lot.";
+    why=(why?why+' ':'')+'The lot lays out '+(win.bb.w*SCALE).toFixed(1)+"' x "+(win.bb.d*SCALE).toFixed(1)+"' against a plat of "+(lw!=null?lw.toFixed(1):'?')+"' x "+(ld!=null?ld.toFixed(1):'?')+"' — the plat and the polygon disagree about this lot.";
   }
   return {ok:true,front:front,src:win.src,endSrc:endSrc,code:code,why:why,
           pageW:win.bb.w,pageD:win.bb.d,score:win.score};
@@ -923,8 +928,11 @@ function draw(){
     /* Second, independent check: once rotated, the depth down the page must be
        the plat depth. If it is not, the lot is still lying the wrong way round
        and nothing below this point can be trusted. */
-    if(LOT.ld!=null&&Math.abs(lotD-LOT.ld)>Math.max(4.0,LOT.ld*0.10))
-      drawBlocked=`with the frontage as resolved, the lot measures ${lotD.toFixed(1)}' from street to alley but the plat records ${LOT.ld.toFixed(1)}'`;
+    /* Polygon units: feet in most communities (scale_ftpx 1), plat-image pixels
+       at Grand Oaks — convert to feet before testing against the platted depth. */
+    const sc=(MAP&&MAP.scale_ftpx)||1;
+    if(LOT.ld!=null&&Math.abs(lotD*sc-LOT.ld)>Math.max(4.0,LOT.ld*0.10))
+      drawBlocked=`with the frontage as resolved, the lot measures ${(lotD*sc).toFixed(1)}' from street to alley but the plat records ${LOT.ld.toFixed(1)}'`;
   }
 
   /* These sheets are preliminary and are always followed by a surveyed plot plan
@@ -1418,6 +1426,14 @@ function draw(){
       const dimTop=Y(rearY)-16;
       s+=dimH(X(houseL),X(houseR),dimTop,FT(plan.w),Y(rearY));
       s+=dimV(Y(aT),Y(houseFrontY),X(maxx)+30,FT(plan.d),X(maxx));
+      /* backyard: rear face of the home to the rear property line. Front-entry
+         lots only — a rear-entry home backs onto the alley, so there is none.
+         Stacks on the same column as the plan-depth dim, above the house rear,
+         and moves with the home when the forward-travel slider is used. */
+      if(!REAR_IS_ALLEY && aT-rearY>0.5){
+        s+=dimV(Y(rearY),Y(aT),X(maxx)+30,FT(aT-rearY),X(maxx));
+        if(Y(aT)-Y(rearY)>26) s+=note(X(cx),(Y(rearY)+Y(aT))/2+3,'BACKYARD');
+      }
       /* side clearances, house to lot line */
       /* measured to the lot line itself at the house front, not to the edge of
          the drawing's bounding box — on a wedge those differ by feet */
@@ -1485,6 +1501,10 @@ function draw(){
       const col={FP:'#000',TW:'#444',BW:'#444',FG:'#666'};
       let clipped=0;
       for(const r of SP){
+        /* FP is the one point sales needs to see; the engineer often tabulates
+           it off the pad where it clips. Skip it here and place it at the pad
+           centre below, so it always lands on the lot. */
+        if(r.k==='FP') continue;
         const q=rot([r.x,r.y],O.angle,O.origin);
         const px=X(q[0]), py=Y(q[1]);
         if(px<4||px>W-4||py<10||py>H-6){ clipped++; continue; }
@@ -1499,6 +1519,22 @@ function draw(){
          silence — a missing elevation should never look like an absent one. */
       s+=note(W-8,H-4,'GRADE ELEVATIONS PER THE GRADING PLAN'
         +(clipped?'  ('+clipped+' off sheet)':''),'end');
+    }
+    /* FP on the lot, drawn at the pad centre so it always reads on the drawing
+       rather than clipping off-sheet where the engineer tabulated it (the old
+       behaviour, which left FP only in the panel below). Value comes from the
+       grading spot where there is one, else the lot's own finished-pad figure
+       (e.g. Grand Oaks, which has no spots file). Honours Show/Hide grades. */
+    if(SHOWSPOTS){
+      const fpSpot=SP.find(r=>r.k==='FP');
+      const fpv=fpSpot?fpSpot.v:(LOT.fp!=null?LOT.fp:null);
+      if(fpv!=null){
+        const fx=(X(minx)+X(maxx))/2, fy=(Y(rearY)+Y(frontY))/2;
+        if(fx>4&&fx<W-4&&fy>10&&fy<H-6)
+          s+=`<text x="${fx.toFixed(1)}" y="${fy.toFixed(1)}" text-anchor="middle"`
+            +` font-family="Calibri, Segoe UI, system-ui, sans-serif" font-size="7.2"`
+            +` font-style="italic" font-weight="600" fill="#000">FP ${fpv.toFixed(1)}</text>`;
+      }
     }
     s+='</svg>';
     svg=s;
