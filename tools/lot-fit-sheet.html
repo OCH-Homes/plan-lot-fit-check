@@ -229,7 +229,7 @@ function applyLock(){
    depth margin, which already allows the porch to overhang the front building
    line. This community's rear rule is a drive of 3' or of 20' and over, so a
    longer drive stays compliant. */
-let SHIFT=0, MAXSHIFT=0;
+let SHIFT=0, MAXSHIFT=0, SHIFT_SET=false;
 /* Where the garage door actually sits, measured back from the house front.
    On a front-entry outline drawn with the front at y=0 the garage face is NOT
    necessarily at y=0: the Webber's covered entry stands 10 ft ahead of its
@@ -290,7 +290,7 @@ function highSideOf(lot, O, frontEntry, spots){
   return { side: Math.abs(diff)<0.1 ? 'E' : (diff>0?'L':'R'), left:+vL.toFixed(2), right:+vR.toFixed(2),
            diff:+Math.abs(diff).toFixed(2), n:pts.length, edge: frontEntry?'street':'alley' };
 }
-function setShift(v){ SHIFT=Math.max(0,Math.min(MAXSHIFT,parseFloat(v)||0)); draw(); }
+function setShift(v){ SHIFT=Math.max(0,Math.min(MAXSHIFT,parseFloat(v)||0)); SHIFT_SET=true; draw(); }
 
 /* =====================================================================
    COMMUNITY STANDARDS — confirmed 9/28/26, not yet in the data files.
@@ -625,7 +625,7 @@ async function boot(){
   const ls=document.getElementById('lotSel');
   lots.forEach(l=>{const op=document.createElement('option');
     op.value=l.b+'-'+l.l; op.textContent=l.addr+'  ·  '+l.b+'-'+l.l; ls.appendChild(op);});
-  ls.onchange=()=>{LOT=lots.find(x=>x.b+'-'+x.l===ls.value); SHIFT=0;
+  ls.onchange=()=>{LOT=lots.find(x=>x.b+'-'+x.l===ls.value); SHIFT=0; SHIFT_SET=false;
     /* An override never carries from one lot to the next. */
     GAROVR=false; applyLock(); syncGarButtons(); fillPlans(); draw();};
   LOT=(WANT_LOT&&lots.find(x=>x.b+'-'+x.l===WANT_LOT))||lots[0];
@@ -660,7 +660,7 @@ function fillPlans(){
     if(n){const f=n.split(' ')[0]; if(!fams.includes(f))fams.push(f);}});
   const ps=document.getElementById('planSel'); const keep=ps.value;
   ps.innerHTML=fams.map(f=>`<option ${f===keep?'selected':''}>${f}</option>`).join('');
-  ps.onchange=()=>{SHIFT=0; fillElevs(); draw();};
+  ps.onchange=()=>{SHIFT=0; SHIFT_SET=false; fillElevs(); draw();};
   fillElevs();
 }
 function fillElevs(){
@@ -669,7 +669,7 @@ function fillElevs(){
   const es=document.getElementById('elevSel'); const keep=es.value;
   es.innerHTML=ids.map(id=>{const e=PLANNAMES[id].split(' ')[1]||'A';
     return `<option value="${id}" ${id===keep?'selected':''}>${e}</option>`;}).join('');
-  es.onchange=()=>{SHIFT=0; draw();};
+  es.onchange=()=>{SHIFT=0; SHIFT_SET=false; draw();};
 }
 /* On a locked lot, choosing the other side is possible but deliberate: it
    raises the override, which the drawn sheet then prints. Choosing the locked
@@ -903,6 +903,11 @@ function draw(){
     if(REAR_IS_ALLEY) MAXSHIFT = (dm!=null && dm>0) ? Math.round(dm*2)/2 : 0;
     else MAXSHIFT = Math.floor((restFront-minFront)*2)/2;
     if(SHIFT>MAXSHIFT) SHIFT=MAXSHIFT;
+    /* Default the home to the position it is actually built in: an elevation
+       whose porch encroaches sits forward by that encroachment (credit), which
+       shortens a front driveway and steepens its slope; a non-encroaching
+       elevation sits on its line. The forward slider still overrides it. */
+    if(!SHIFT_SET && !REAR_IS_ALLEY) SHIFT = Math.max(0, Math.min(MAXSHIFT, credit));
     (function(){
       const sl=document.getElementById('shiftSl'), lb=document.getElementById('shiftLbl'),
             wrap=document.getElementById('shiftWrap');
