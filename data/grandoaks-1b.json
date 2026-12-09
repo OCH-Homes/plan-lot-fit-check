@@ -11382,6 +11382,7 @@
   "tract": "Tract 11",
   "city": "Celina, TX",
   "residentialLots": 179,
+  "rearEntry": false,
   "padDepth": 80.0,
   "frontBL": 20.0,
   "rearBL": 20.0,
