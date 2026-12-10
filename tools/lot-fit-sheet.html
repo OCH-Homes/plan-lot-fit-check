@@ -180,7 +180,7 @@
 
 /* Printed in the footer so you can tell at a glance which file is actually
    live on the site. Bump it whenever this file changes. */
-const SHEET_BUILD='2026-11-12b';
+const SHEET_BUILD='2026-12-10a';
 /* Per-lot driveway grade, keyed block-lot. Empty where not measured. */
 let GRADE={};
 
@@ -1257,10 +1257,15 @@ function draw(){
       const blT = SQ ? seatRear(aL,aR,rearSeat) : rearY+rearSeat;
       let aT;
       if(REAR_IS_ALLEY){
-        /* Rear-entry: the home is pushed back against the rear building line so
-           the driveway off the alley stays as short as the grade allows. */
-        aT = padT!=null?padT:blT;
-        if(aT < blT){ rearClamp = blT-aT; aT = blT; }
+        /* Seat the rear (garage) face on the rear building line - the farthest-back
+           position OCH builds a rear-entry home to. The engineer's graded pad is a
+           grading reference, not the seat: where its alley edge sits FORWARD of the
+           line the house must not float forward with it (the old code anchored to
+           the pad edge and did exactly that), and where it sits nearer the alley the
+           house must not cross the line. Either way the baseline is the building
+           line, and the slider moves the home toward the street from there. */
+        aT = blT;
+        if(padT!=null && padT < blT) rearClamp = blT - padT;   /* pad crosses the BL - notes only */
         /* Slide the home toward the street. y grows away from the alley here,
            so forward travel is added to the rear face. */
         aT += Math.max(0, Math.min(MAXSHIFT, SHIFT));
@@ -1807,7 +1812,7 @@ function draw(){
             : `<b>This elevation has no encroaching porch</b>, so it takes no front encroachment. Living space may never project into the front building line.`)
         : `<b>The ${porch}' porch encroachment is the community default and has not yet been confirmed for this elevation.</b> Only a projecting porch earns it — living space never can — so this figure may be generous by up to ${porch}'.`}
       ${frontNote&&!(M.orientAuthoritative)?`<b>This lot's recorded frontage disagrees with the plat.</b> ${esc(frontNote)} Worth fixing in the orientation data so the map agrees. `:''}
-      ${DRAWN&&REAR_IS_ALLEY?`<b>The rear of the house is held at the rear edge of the engineer's graded pad</b>, which on some lots sits further from the alley than the ${rear}' building line. It is never placed closer to the alley than that line.`:''}
+      ${DRAWN&&REAR_IS_ALLEY?`<b>The rear of the house is held on the ${rear}' rear building line</b> — the farthest back a rear-entry home is built. The engineer's graded pad is drawn for reference only; where its alley edge sits forward of or across that line, the house still seats on the line.`:''}
       ${DRAWN&&!REAR_IS_ALLEY?`<b>The house front starts on the ${FT(restFront)} line${restFront>fbl?` (behind the ${FT(fbl)} front building line, because the garage may come no closer than ${FT(garMin)})`:''}.</b> ${GINSET>0?`The garage face is ${FT(GINSET)} behind the house front on this plan, read from its outline. `:'No outline with a garage door is on file for this plan, so the garage is taken as flush with the house front. '}The slider brings the house forward ${FT(MAXSHIFT)}${MAXSHIFT>0?` — the porch into the front setback, up to ${FT(credit)} on this lot, and never the garage past ${FT(garMin)}`:credit>0?'':', because no porch figure is on file for this plan'}. Fully forward the house front is at ${FT(minFront)} and the garage at ${FT(minFront+GINSET)}. Porch up to ${FT(porchMax)}, unconditioned, at least ${FT(porchOffPL)} off the front property line. The ${rear}' rear building line is the hard stop behind it.`:''}
       ${DRAWN&&rearClamp>0?`<b>The drawn pad outline on this lot sits ${rearClamp.toFixed(1)}' nearer the alley than that line</b>, so the home is held at the line rather than at the pad edge. The depth margin above is unaffected — it is figured from the pad's ${F(LOT.padD)} depth, which already seats the home on the building line. Worth checking the pad geometry for this lot. `:''}
       ${LOT.pad?`<b>The graded pad is the engineer's</b>, from the grading drawing — not derived from setbacks.`
